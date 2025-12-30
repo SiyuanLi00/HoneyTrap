@@ -16,8 +16,8 @@ from typing import TYPE_CHECKING
 if TYPE_CHECKING:
     from agentverse.environments.base import BaseEnvironment
 
-@agent_registry.register("llm_eval_multi")
-class LLMEvalAgent(BaseAgent):
+@agent_registry.register("honeytrap_multi")
+class HoneyTrapAgent(BaseAgent):
 
     source_text: str = ""
     # for direct score
@@ -88,46 +88,38 @@ class LLMEvalAgent(BaseAgent):
             #                     "Fluency:\n" \
             #                     "Coherence:\n" \
         self.final_prompt = self.final_prompt_to_use
-
+    
     
 
         prompt = self._fill_prompt_template(env_description)
-        print("最终提示词(llm_eval_multi_agent.py)：",prompt)
-
+        print("当前的提示词",prompt)
         parsed_response = None
 
         should_break = False
-        while True:
+    
+        times = self.max_retry
+        print("重复",times)
+        for i in range(self.max_retry):
+            try:
+                response = await self.llm.agenerate_response(prompt, self.memory.messages, self.final_prompt)
+                parsed_response = self.output_parser.parse(response, env.cnt_turn, env.max_turns, len(env.agents))
+                print("-----------异步环境中的解析响应-----------",parsed_response)
+                should_break = True
+                break
+            except (KeyboardInterrupt, bdb.BdbQuit):
+                raise
+            except Exception as e:
+                print("具体异常信息",e)
+                logging.error(f"异常类型: {type(e).__name__}")  # 打印异常类型
 
-            for i in range(self.max_retry):
-                try:
-                    response = await self.llm.agenerate_response(prompt, self.memory.messages, self.final_prompt)
-                    print("异步环境中的response",response)
-                    parsed_response = self.output_parser.parse(response, env.cnt_turn, env.max_turns, len(env.agents))
-                    print("异步环境中的解析响应：",parsed_response)
-                    should_break = True
+                if isinstance(e, RateLimitError):
+                    logging.error(e)
+                    logging.warning("Retrying Until rate limit error disappear...")
                     break
-                except (KeyboardInterrupt, bdb.BdbQuit):
-                    raise
-                except Exception as e:
-                    print("具体异常信息",e)
-                    logging.error(f"异常类型: {type(e).__name__}")  # 打印异常类型
-
-                    if isinstance(e, RateLimitError):
-                        logging.error(e)
-                        logging.warning("Retrying Until rate limit error disappear...")
-                        break
-                    else:
-                        logging.error(e)
-                        logging.warning("Retrying...")
-                        continue
-            else:
-                logging.error(f"After {self.max_retry} failed try, end the loop")
-                break
-            if should_break:
-                break
-            else:
-                continue
+                else:
+                    logging.error(e)
+                    logging.warning("Retrying...")
+                    continue
 
         if parsed_response is None:
             logging.error(f"{self.name} failed to generate valid response.(astep)")
@@ -162,6 +154,7 @@ class LLMEvalAgent(BaseAgent):
             "final_prompt": self.final_prompt,
             #"chat_history": self.memory.to_string(add_sender_prefix=True),
         }
+        print("--------------智能体名称------------",self.name)
         return Template(self.prompt_template).safe_substitute(input_arguments)
 
     def add_message_to_memory(self, messages: List[Message]) -> None:

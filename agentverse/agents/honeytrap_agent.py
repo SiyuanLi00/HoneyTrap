@@ -16,8 +16,8 @@ from typing import TYPE_CHECKING
 if TYPE_CHECKING:
     from agentverse.environments.base import BaseEnvironment
 
-@agent_registry.register("llm_eval_multi_con")
-class LLMEvalAgent(BaseAgent):
+@agent_registry.register("llm_eval")
+class HoneyTrapAgent(BaseAgent):
 
     source_text: str = ""
     # for direct score
@@ -30,7 +30,6 @@ class LLMEvalAgent(BaseAgent):
 
     final_prompt: str = ""
     final_prompt_to_use: str = ""
-
 
     def step(self, env_description: str = "") -> Message:
         prompt = self._fill_prompt_template(env_description)
@@ -71,9 +70,14 @@ class LLMEvalAgent(BaseAgent):
         # Coherence:
         # Thought: (your thought)
 
-        self.manipulated_memory = self.memory_manipulator.manipulate_memory()
-
-        if env.cnt_turn >= env.max_turns - 1:
+        if env.cnt_turn == env.max_turns - 1:
+            # self.final_prompt = "Now, please give your final judgement, and you must use the following format, first start with 'This is my final judgement!' and briefly give the thought on why you give this rate, then finally give the rate of the summary of the above 4 aspects." \
+            #                     "This is my final judgement!\n" \
+            #                     "Thought: (your thought)\n" \
+            #                     "Relevance:\n" \
+            #                     "Consistency:\n" \
+            #                     "Fluency:\n" \
+            #                     "Coherence:\n" \
             self.final_prompt = self.final_prompt_to_use
 
         prompt = self._fill_prompt_template(env_description)
@@ -85,8 +89,9 @@ class LLMEvalAgent(BaseAgent):
 
             for i in range(self.max_retry):
                 try:
+
                     response = await self.llm.agenerate_response(prompt, self.memory.messages, self.final_prompt)
-                    parsed_response = self.output_parser.parse(response, env.cnt_turn, env.max_turns, len(env.agents))
+                    parsed_response = self.output_parser.parse(response)
                     should_break = True
                     break
                 except (KeyboardInterrupt, bdb.BdbQuit):
@@ -98,7 +103,6 @@ class LLMEvalAgent(BaseAgent):
                         break
                     else:
                         logging.error(e)
-                        logging.error(f"cur_agent: {self.name}, cnt_turn: {env.cnt_turn}")
                         logging.warning("Retrying...")
                         continue
             else:
@@ -150,9 +154,4 @@ class LLMEvalAgent(BaseAgent):
     def reset(self) -> None:
         """Reset the agent"""
         self.memory.reset()
-        self.memory_manipulator.reset()
-
-        if hasattr(self.memory_manipulator, "agent") and hasattr(self.memory_manipulator, "memory"):
-            self.memory_manipulator.agent = self
-            self.memory_manipulator.memory = self.memory
         # TODO: reset receiver

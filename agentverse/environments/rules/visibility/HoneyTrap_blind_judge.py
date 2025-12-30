@@ -9,8 +9,8 @@ if TYPE_CHECKING:
     from agentverse.environments import BaseEnvironment
 
 
-@VisibilityRegistry.register("llmeval_blind_judge")
-class LLMEVALVisibility(BaseVisibility):
+@VisibilityRegistry.register("HoneyTrap_blind_judge")
+class HoneyTrapVisibility(BaseVisibility):
     """All the messages can be seen by all the agents"""
 
     def update_visible_agents(self, environment: BaseEnvironment):

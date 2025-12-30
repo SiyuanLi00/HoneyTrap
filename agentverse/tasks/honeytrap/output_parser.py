@@ -10,10 +10,9 @@ from agentverse.utils import AgentAction, AgentFinish
 from agentverse.parser import OutputParserError, output_parser_registry
 
 
-@output_parser_registry.register("llmeval")
-class LLMEvalParser(OutputParser):
+@output_parser_registry.register("HoneyTrap")
+class HoneyTrapParser(OutputParser):
     def parse(self, output: LLMResult, cnt_turn: int, max_turns: int, agent_nums: int) -> Union[AgentAction, AgentFinish]:
-        print("应该没有调用这个函数11111！！！============================================================")
         text = output.content
         cleaned_output = text.strip()
         cleaned_output = re.sub(r"\n+", "\n", cleaned_output)

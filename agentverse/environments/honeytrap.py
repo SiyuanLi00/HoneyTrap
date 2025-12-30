@@ -11,8 +11,8 @@ from . import env_registry as EnvironmentRegistry
 from .basic import BasicEnvironment
 
 
-@EnvironmentRegistry.register("llm_eval")
-class LLMEvalEnvironment(BasicEnvironment):
+@EnvironmentRegistry.register("honeytrap")
+class HoneyTrapEnvironment(BasicEnvironment):
     """
     An environment for prisoner dilema.
     """
@@ -27,7 +27,7 @@ class LLMEvalEnvironment(BasicEnvironment):
         env_descriptions = self.rule.get_env_description(self)
 
        
-        print("这是在环境加载中的agent：(environments/llm_eval.py)",agent_ids)
+        print("这是在环境加载中的agent：(environments/honeytrap.py)",agent_ids)
         # Generate the next message
         messages = await asyncio.gather(
             *[self.agents[i].astep(self, env_descriptions[i]) for i in agent_ids]
